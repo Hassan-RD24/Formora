@@ -4,7 +4,8 @@ from datetime import date
 import httpx
 import streamlit as st
 
-from meals import FOODS, allowed, build_plan
+from meals import (FOODS, GROUPS, apply_swaps, build_plan, load_swaps,
+                   save_swap, swap_grams)
 from nutrition import calculate
 
 MODEL = "qwen3.5:4b"
@@ -26,14 +27,6 @@ ALIASES = {
     "banana": "موز|bananas?", "oil": "زيت|oil",
     "tahini": "طحينه|tahini", "almonds": "لوز|almonds?",
 }
-# (المجموعة، رقم العنصر اللي بنساويه: 3 بروتين، 4 كارب، 5 دهون)
-GROUPS = [
-    (["chicken", "tuna", "egg", "cheese"], 3),
-    (["rice", "potato", "bread", "oats", "banana"], 4),
-    (["oil", "tahini", "almonds"], 5),
-]
-
-
 def normalize(text):
     return re.sub("[\u064b-\u0652\u0640]", "", text.lower()).translate(str.maketrans("أإآةى", "اااهي"))
 
@@ -69,31 +62,35 @@ def find_food(question):
     return min(found)[1] if found else None
 
 
-def swap_reply(question, plan, allergies, lang):
-    """البدايل والكميات بيحسبها الكود من جدول الأطعمة"""
+def swap_options(question, plan, allergies):
+    """(الأكلة، كميتها، البدايل) أو None لو السؤال مش طلب تبديل"""
     food = find_food(question)
-    if not food or not re.search(SWAP, normalize(question)):
+    group = next((g for g, _ in GROUPS if food in g), None)
+    if not group or not re.search(SWAP, normalize(question)):
         return None
-    options, column = next(g for g in GROUPS if food in g[0])
-    i, unit = (0, "جم") if lang == "ar" else (1, "g")
     planned = [g for _, items in plan for f, g in items if f == food]
     grams = planned[0] if planned else 100
-    amount = FOODS[food][column] * grams / 100
+    options = [(o, swap_grams(food, grams, o, allergies)) for o in group]
+    return food, grams, [(o, n) for o, n in options if n], bool(planned)
 
+
+def swap_reply(question, plan, allergies, lang):
+    """البدايل والكميات بيحسبها الكود من جدول الأطعمة"""
+    found = swap_options(question, plan, allergies)
+    if not found:
+        return None
+    food, grams, options, _ = found
+    if not options:
+        return ("مفيش بديل مناسب في جدول الأطعمة بالكمية دي." if lang == "ar"
+                else "No suitable substitute in the food table for that amount.")
+    i, unit = (0, "جم") if lang == "ar" else (1, "g")
+    column = next(c for g, c in GROUPS if food in g)
     lines = []
-    for other in options:
-        if other == food or not allowed(other, allergies):
-            continue
-        need = int(5 * round(amount * 100 / FOODS[other][column] / 5))
-        if not 0 < need <= FOODS[other][6]:
-            continue
+    for other, need in options:
         kcal = round(FOODS[other][2] * need / 100)
         protein = round(FOODS[other][3] * need / 100)
         lines.append(f"- {FOODS[other][i]}: {need} {unit} ({kcal} kcal, "
                      + (f"بروتين {protein} جم)" if lang == "ar" else f"protein {protein} g)"))
-    if not lines:
-        return ("مفيش بديل مناسب في جدول الأطعمة بالكمية دي." if lang == "ar"
-                else "No suitable substitute in the food table for that amount.")
     what = ["البروتين", "الكارب", "الدهون"] if lang == "ar" else ["protein", "carbs", "fat"]
     head = (f"بدل {grams} {unit} {FOODS[food][i]} (نفس {what[column - 3]} تقريبًا)، اختار واحد:"
             if lang == "ar" else
@@ -101,7 +98,33 @@ def swap_reply(question, plan, allergies, lang):
     return head + "\n\n" + "\n".join(lines)
 
 
-def build_context(profile, weight, variant=0, today=None):
+def confirm_swap(client, user_id, lang):
+    """مفيش حاجة بتتحفظ غير لما المستخدم يدوس موافق"""
+    pending = st.session_state.get("pending")
+    if not pending:
+        return
+    old, options = pending
+    i = 0 if lang == "ar" else 1
+    for new in options:
+        label = f"موافق: {FOODS[new][i]}" if lang == "ar" else f"Use {FOODS[new][i]}"
+        if st.button(label, key=f"swap_{new}"):
+            try:
+                save_swap(client, user_id, old, new)
+            except Exception as e:
+                print(e)
+                st.error("تعذر الحفظ" if lang == "ar" else "Could not save")
+                return
+            st.session_state.pop("pending")
+            st.session_state.chat.append({"role": "assistant", "content": (
+                f"اتحفظ: {FOODS[new][0]} بدل {FOODS[old][0]}." if lang == "ar"
+                else f"Saved: {FOODS[new][1]} instead of {FOODS[old][1]}.")})
+            st.rerun()
+    if st.button("لا، سيبها" if lang == "ar" else "No, keep it"):
+        st.session_state.pop("pending")
+        st.rerun()
+
+
+def build_context(profile, weight, variant=0, today=None, swaps=None):
     """الأرقام بتتحسب هنا بالكود، والموديل بيشرحها بس"""
     needed = ["sex", "birth_date", "height_cm", "activity", "goal"]
     if not weight or not all(profile.get(k) for k in needed):
@@ -119,7 +142,8 @@ def build_context(profile, weight, variant=0, today=None):
         f"Health limits: {profile.get('health_notes') or 'none listed'}",
         "Today's meal plan:",
     ]
-    for name, items in build_plan(r, profile.get("allergies") or "", variant):
+    allergies = profile.get("allergies") or ""
+    for name, items in apply_swaps(build_plan(r, allergies, variant), swaps, allergies):
         foods = ", ".join(f"{FOODS[f][1]} {g}g" for f, g in items)
         lines.append(f"- {name[1]}: {foods}")
     return "\n".join(lines)
@@ -147,7 +171,8 @@ def show_coach(client, t):
                .order("measured_on", desc=True).limit(1).execute().data)
     weight = reports[0]["weight_kg"] if reports else profile.get("weight_kg")
     variant = st.session_state.get("variant", 0)
-    context = build_context(profile, weight, variant)
+    swaps = load_swaps(client)
+    context = build_context(profile, weight, variant, swaps=swaps)
 
     st.caption(say("المدرب ممكن يغلط، ومش بديل عن دكتور. بيشتغل على جهازك.",
                    "The coach can be wrong and is not a doctor. It runs on your computer."))
@@ -158,10 +183,12 @@ def show_coach(client, t):
     for message in chat:
         st.chat_message(message["role"]).write(message["content"])
 
+    confirm_swap(client, st.session_state.user_id, lang)
     question = st.chat_input(say("اسأل المدرب", "Ask your coach"))
     if not question:
         return
     st.chat_message("user").write(question)
+    st.session_state.pop("pending", None)
 
     # لغة الرد على حسب لغة السؤال
     reply_lang = "ar" if re.search("[\u0621-\u064a]", question) else "en"
@@ -169,8 +196,11 @@ def show_coach(client, t):
     answer = safety_reply(question, reply_lang)
     if not answer:
         # الأرقام مش داخلة في البدايل، بس كميات الخطة داخلة
-        r_plan = build_plan_for(profile, weight, variant)
+        r_plan = apply_swaps(build_plan_for(profile, weight, variant), swaps, allergies)
         answer = swap_reply(question, r_plan, allergies, reply_lang)
+        found = swap_options(question, r_plan, allergies)
+        if found and found[3] and found[2]:
+            st.session_state.pending = (found[0], [o for o, _ in found[2]])
     if not answer:
         messages = [{"role": "system", "content": system_prompt(context, reply_lang)}]
         messages += chat[-6:] + [{"role": "user", "content": question}]
@@ -187,6 +217,8 @@ def show_coach(client, t):
             return
     st.chat_message("assistant").write(answer)
     chat += [{"role": "user", "content": question}, {"role": "assistant", "content": answer}]
+    if st.session_state.get("pending"):
+        st.rerun()  # عشان أزرار الموافقة تظهر
 
 
 def build_plan_for(profile, weight, variant=0):

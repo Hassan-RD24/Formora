@@ -27,10 +27,58 @@ MEALS = [
     (("سناك", "Snack"), 0.15, ["yogurt"], ["banana", "oats"], ["almonds"], None),
 ]
 
+# (المجموعة، رقم العنصر اللي بنساويه: 3 بروتين، 4 كارب، 5 دهون)
+GROUPS = [
+    (["chicken", "tuna", "egg", "cheese"], 3),
+    (["rice", "potato", "bread", "oats", "banana"], 4),
+    (["oil", "tahini", "almonds"], 5),
+]
+
 
 def allowed(food, allergies):
     text = (allergies or "").lower()
     return not any(word in text for word in FOODS[food][7].split())
+
+
+def swap_grams(old, grams, new, allergies=""):
+    """كمية البديل، أو None لو مش مناسب"""
+    column = next((c for g, c in GROUPS if old in g and new in g), None)
+    if column is None or old == new or not allowed(new, allergies):
+        return None
+    need = int(5 * round(FOODS[old][column] * grams / FOODS[new][column] / 5))
+    return need if 0 < need <= FOODS[new][6] else None
+
+
+def apply_swaps(plan, swaps, allergies=""):
+    result = []
+    for name, items in plan:
+        changed = []
+        for food, grams in items:
+            new = (swaps or {}).get(food)
+            need = swap_grams(food, grams, new, allergies) if new in FOODS else None
+            changed.append((new, need) if need else (food, grams))
+        result.append((name, changed))
+    return result
+
+
+def load_swaps(client):
+    try:
+        rows = client.table("meal_swaps").select("from_food, to_food").execute().data
+    except Exception as e:
+        print(e)
+        return {}
+    return {r["from_food"]: r["to_food"] for r in rows}
+
+
+def save_swap(client, user_id, old, new):
+    table = lambda: client.table("meal_swaps")
+    for source, target in load_swaps(client).items():
+        if target == old:  # بديل سابق وصل للأكلة دي
+            if source == new:
+                table().delete().eq("from_food", source).execute()
+            else:
+                table().upsert({"user_id": user_id, "from_food": source, "to_food": new}).execute()
+    table().upsert({"user_id": user_id, "from_food": old, "to_food": new}).execute()
 
 
 def build_plan(target, allergies="", variant=0):
@@ -69,8 +117,19 @@ def show_meals(profile, target, t):
         st.warning("فلتر الحساسية بيدور على كلمات بس، راجع المكونات بنفسك" if ar
                    else "The allergy filter only matches words, check ingredients yourself")
 
+    client = st.session_state.get("client")
+    swaps = load_swaps(client) if client else {}
+    if swaps:
+        text = "، ".join(f"{FOODS[a][i]} ← {FOODS[b][i]}" if ar else f"{FOODS[a][i]} → {FOODS[b][i]}"
+                        for a, b in swaps.items() if a in FOODS and b in FOODS)
+        st.caption(("البدايل المحفوظة: " if ar else "Saved swaps: ") + text)
+        if st.button("رجّع الأكل الأصلي" if ar else "Restore original foods"):
+            client.table("meal_swaps").delete().eq("user_id", st.session_state.user_id).execute()
+            st.rerun()
+
     everything = []
-    for name, items in build_plan(target, allergies, st.session_state.get("variant", 0)):
+    plan = build_plan(target, allergies, st.session_state.get("variant", 0))
+    for name, items in apply_swaps(plan, swaps, allergies):
         everything += items
         st.markdown(f"**{name[i]}** ({totals(items)[0]} kcal)")
         for food, grams in items:
