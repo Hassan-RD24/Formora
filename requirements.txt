@@ -46,3 +46,4 @@ python-dotenv
 rapidocr-onnxruntime
 pypdfium2
 pypdfium2
+plotly
