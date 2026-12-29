@@ -3,7 +3,7 @@ import os
 import streamlit as st
 from dotenv import load_dotenv
 from supabase import create_client
-
+from dashboard import show_dashboard
 from translations import TEXT
 from profile import show_profile
 from inbody import show_inbody
@@ -11,27 +11,24 @@ from nutrition import show_nutrition
 from workout import show_workout
 from progress import show_progress
 from coach import show_coach
+from styles import apply_style
+st.set_page_config(page_title="Formora", page_icon="💪", layout="wide")
 
 load_dotenv()
 
-lang = st.sidebar.radio(
-    "Language / اللغة",
-    ["ar", "en"],
+brand = st.sidebar.container()
+nav = st.sidebar.container()
+bottom = st.sidebar.container()
+
+brand.markdown('<div class="brand">Form<span>ora</span></div>'
+               '<div class="tagline">Dream it. Form it.</div>', unsafe_allow_html=True)
+lang = bottom.radio(
+    "Language / اللغة", ["ar", "en"],
     format_func=lambda x: "العربية" if x == "ar" else "English",
-    key="lang",
+    key="lang", horizontal=True,
 )
 t = TEXT[lang]
-
-if lang == "ar":
-    st.markdown(
-        """<style>
-        .stMain, [data-testid="stSidebarContent"] {direction: rtl; text-align: right;}
-        input {direction: ltr;}
-        </style>""",
-        unsafe_allow_html=True,
-    )
-
-st.title("Formora")
+apply_style(lang)
 
 if "client" not in st.session_state:
     st.session_state.client = create_client(
@@ -40,6 +37,7 @@ if "client" not in st.session_state:
 client = st.session_state.client
 
 if "user_id" not in st.session_state:
+    st.title("Formora")
     email = st.text_input(t["email"], key="email")
     password = st.text_input(t["password"], type="password", key="password")
     login = st.button(t["login"])
@@ -62,12 +60,19 @@ if "user_id" not in st.session_state:
             print(e)
             st.error(t["auth_error"])
 else:
-    extra = {"workout": "التمرين", "progress": "المتابعة", "coach": "المدرب"} if lang == "ar" else {"workout": "Workout", "progress": "Progress", "coach": "Coach"}
-    page = st.sidebar.radio(
-        t["page"], ["profile", "inbody", "nutrition", "workout", "progress", "coach"],
-        format_func=lambda x: extra.get(x) or t[x], key="page"
+    extra = {"dashboard": "لوحة التحكم", "workout": "التمرين", "progress": "المتابعة", "coach": "المدرب"} if lang == "ar" else {"dashboard": "Dashboard", "workout": "Workout", "progress": "Progress", "coach": "Coach"}
+    icons = {"dashboard": "home", "profile": "person", "inbody": "monitor_weight", "nutrition": "restaurant",
+             "workout": "fitness_center", "progress": "bar_chart", "coach": "auto_awesome"}
+    label = lambda x: extra.get(x) or t[x]
+    page = nav.radio(
+        t["page"], list(icons),
+        format_func=lambda x: f":material/{icons[x]}: {label(x)}",
+        key="page", label_visibility="collapsed",
     )
-    if page == "profile":
+    st.header(label(page))
+    if page == "dashboard":
+        show_dashboard(client, st.session_state.user_id, t)
+    elif page == "profile":
         show_profile(client, st.session_state.user_id, t)
     elif page == "inbody":
         show_inbody(client, t)
@@ -81,7 +86,7 @@ else:
         rows = client.table("profiles").select("health_notes").execute().data
         show_workout(client, rows[0] if rows else {}, t)
 
-    if st.button(t["logout"]):
+    if bottom.button(t["logout"]):
         client.auth.sign_out()
         for k in list(st.session_state.keys()):
             if k != "lang":

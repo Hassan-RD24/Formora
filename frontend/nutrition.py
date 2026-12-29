@@ -40,5 +40,5 @@ def show_nutrition(client, t):
     st.caption(t["estimate"])
     if p.get("health_notes"):
         st.warning(t["doctor"])
-        show_meals(p, r, t)
+    show_meals(p, r, t)
     
