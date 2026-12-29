@@ -6,6 +6,7 @@ from supabase import create_client
 
 from translations import TEXT
 from profile import show_profile
+from inbody import show_inbody
 
 load_dotenv()
 
@@ -54,10 +55,16 @@ if "user_id" not in st.session_state:
                 st.session_state.user_id = res.user.id
                 st.rerun()
         except Exception as e:
-            print(e)  # التفاصيل تظهر في الـ Terminal
+            print(e)
             st.error(t["auth_error"])
 else:
-    show_profile(client, st.session_state.user_id, t)
+    page = st.sidebar.radio(
+        t["page"], ["profile", "inbody"], format_func=lambda x: t[x], key="page"
+    )
+    if page == "profile":
+        show_profile(client, st.session_state.user_id, t)
+    else:
+        show_inbody(client, t)
 
     if st.button(t["logout"]):
         client.auth.sign_out()

@@ -45,3 +45,24 @@ TEXT["en"].update({
     "moderate": "Moderate", "active": "Active",
     "save_error": "Could not save",
 })
+
+TEXT["ar"].update({
+    "page": "الصفحة", "profile": "ملفي", "inbody": "InBody",
+    "method": "طريقة الإدخال", "manual": "إدخال يدوي", "file": "رفع صورة أو PDF",
+    "upload": "ارفع تقرير InBody", "read": "اقرأ التقرير",
+    "review": "راجع الأرقام وتاريخ القياس قبل الحفظ",
+    "read_error": "تعذرت قراءة الملف",
+    "measured": "تاريخ القياس", "muscle": "الكتلة العضلية (كجم)",
+    "fat": "نسبة الدهون %", "visceral": "مستوى الدهون الحشوية",
+    "bmr": "معدل الحرق الأساسي BMR", "required": "الوزن مطلوب",
+})
+TEXT["en"].update({
+    "page": "Page", "profile": "My profile", "inbody": "InBody",
+    "method": "Input method", "manual": "Manual", "file": "Upload image or PDF",
+    "upload": "Upload InBody report", "read": "Read report",
+    "review": "Check the numbers and test date before saving",
+    "read_error": "Could not read the file",
+    "measured": "Test date", "muscle": "Skeletal muscle (kg)",
+    "fat": "Body fat %", "visceral": "Visceral fat level",
+    "bmr": "BMR (kcal)", "required": "Weight is required",
+})
