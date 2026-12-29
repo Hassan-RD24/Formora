@@ -4,7 +4,28 @@ import streamlit as st
 from dotenv import load_dotenv
 from supabase import create_client
 
+from translations import TEXT
+from profile import show_profile
+
 load_dotenv()
+
+lang = st.sidebar.radio(
+    "Language / اللغة",
+    ["ar", "en"],
+    format_func=lambda x: "العربية" if x == "ar" else "English",
+    key="lang",
+)
+t = TEXT[lang]
+
+if lang == "ar":
+    st.markdown(
+        """<style>
+        .stMain, [data-testid="stSidebarContent"] {direction: rtl; text-align: right;}
+        input {direction: ltr;}
+        </style>""",
+        unsafe_allow_html=True,
+    )
+
 st.title("Formora")
 
 if "client" not in st.session_state:
@@ -14,10 +35,10 @@ if "client" not in st.session_state:
 client = st.session_state.client
 
 if "user_id" not in st.session_state:
-    email = st.text_input("Email")
-    password = st.text_input("Password", type="password")
-    login = st.button("Log in")
-    signup = st.button("Sign up")
+    email = st.text_input(t["email"], key="email")
+    password = st.text_input(t["password"], type="password", key="password")
+    login = st.button(t["login"])
+    signup = st.button(t["signup"])
 
     if login or signup:
         try:
@@ -28,23 +49,19 @@ if "user_id" not in st.session_state:
                 res = client.auth.sign_in_with_password(data)
 
             if res.session is None:
-                st.warning("لازم تأكد الإيميل قبل الدخول")
+                st.warning(t["confirm"])
             else:
                 st.session_state.user_id = res.user.id
                 st.rerun()
         except Exception as e:
-            st.error(str(e))
+            print(e)  # التفاصيل تظهر في الـ Terminal
+            st.error(t["auth_error"])
 else:
-    name = st.text_input("Full name")
-    if st.button("Save") and name:
-        client.table("profiles").upsert(
-            {"id": st.session_state.user_id, "full_name": name}
-        ).execute()
+    show_profile(client, st.session_state.user_id, t)
 
-    st.write("البيانات اللي تقدر تشوفها:")
-    st.write(client.table("profiles").select("full_name").execute().data)
-
-    if st.button("Log out"):
+    if st.button(t["logout"]):
         client.auth.sign_out()
-        st.session_state.clear()
+        for k in list(st.session_state.keys()):
+            if k != "lang":
+                del st.session_state[k]
         st.rerun()
