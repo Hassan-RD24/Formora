@@ -10,6 +10,7 @@ from inbody import show_inbody
 from nutrition import show_nutrition
 from workout import show_workout
 from progress import show_progress
+from coach import show_coach
 
 load_dotenv()
 
@@ -61,9 +62,9 @@ if "user_id" not in st.session_state:
             print(e)
             st.error(t["auth_error"])
 else:
-    extra = {"workout": "التمرين", "progress": "المتابعة"} if lang == "ar" else {"workout": "Workout", "progress": "Progress"}
+    extra = {"workout": "التمرين", "progress": "المتابعة", "coach": "المدرب"} if lang == "ar" else {"workout": "Workout", "progress": "Progress", "coach": "Coach"}
     page = st.sidebar.radio(
-        t["page"], ["profile", "inbody", "nutrition", "workout", "progress"],
+        t["page"], ["profile", "inbody", "nutrition", "workout", "progress", "coach"],
         format_func=lambda x: extra.get(x) or t[x], key="page"
     )
     if page == "profile":
@@ -72,6 +73,8 @@ else:
         show_inbody(client, t)
     elif page == "nutrition":
         show_nutrition(client, t)
+    elif page == "coach":
+        show_coach(client, t)
     elif page == "progress":
         show_progress(client, t)
     else:
