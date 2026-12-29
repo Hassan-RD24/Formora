@@ -1,7 +1,7 @@
 from datetime import date
 
 import streamlit as st
-
+from meals import show_meals
 ACTIVITY = {"sedentary": 1.2, "light": 1.375, "moderate": 1.55, "active": 1.725}
 GOAL = {"lose": 0.85, "maintain": 1.0, "gain": 1.10}
 
@@ -40,3 +40,5 @@ def show_nutrition(client, t):
     st.caption(t["estimate"])
     if p.get("health_notes"):
         st.warning(t["doctor"])
+        show_meals(p, r, t)
+    
