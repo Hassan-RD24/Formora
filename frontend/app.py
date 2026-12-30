@@ -37,28 +37,33 @@ if "client" not in st.session_state:
 client = st.session_state.client
 
 if "user_id" not in st.session_state:
-    st.title("Formora")
-    email = st.text_input(t["email"], key="email")
-    password = st.text_input(t["password"], type="password", key="password")
-    login = st.button(t["login"])
-    signup = st.button(t["signup"])
+    _, middle, _ = st.columns([1, 1.4, 1])
+    with middle:
+        st.markdown('<div class="brand">Form<span>ora</span></div>'
+                    '<div class="tagline">Shape your better self.</div>',
+                    unsafe_allow_html=True)
+        with st.form("auth"):
+            email = st.text_input(t["email"], key="email")
+            password = st.text_input(t["password"], type="password", key="password")
+            login = st.form_submit_button(t["login"], type="primary", width="stretch")
+            signup = st.form_submit_button(t["signup"], width="stretch")
 
-    if login or signup:
-        try:
-            data = {"email": email.strip(), "password": password}
-            if signup:
-                res = client.auth.sign_up(data)
-            else:
-                res = client.auth.sign_in_with_password(data)
+        if login or signup:
+            try:
+                data = {"email": email.strip(), "password": password}
+                if signup:
+                    res = client.auth.sign_up(data)
+                else:
+                    res = client.auth.sign_in_with_password(data)
 
-            if res.session is None:
-                st.warning(t["confirm"])
-            else:
-                st.session_state.user_id = res.user.id
-                st.rerun()
-        except Exception as e:
-            print(e)
-            st.error(t["auth_error"])
+                if res.session is None:
+                    st.warning(t["confirm"])
+                else:
+                    st.session_state.user_id = res.user.id
+                    st.rerun()
+            except Exception as e:
+                print(e)
+                st.error(t["auth_error"])
 else:
     extra = {"dashboard": "لوحة التحكم", "workout": "التمرين", "progress": "المتابعة", "coach": "المدرب"} if lang == "ar" else {"dashboard": "Dashboard", "workout": "Workout", "progress": "Progress", "coach": "Coach"}
     icons = {"dashboard": "home", "profile": "person", "inbody": "monitor_weight", "nutrition": "restaurant",

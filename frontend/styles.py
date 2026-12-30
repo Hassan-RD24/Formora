@@ -32,6 +32,9 @@ CSS = """
 RTL = """
 .stMain, [data-testid="stSidebarContent"] {direction: rtl; text-align: right;}
 input {direction: ltr;}
+[data-testid="stForm"] {
+    background: #17171D; border: 1px solid #2A2A33;
+    border-radius: 20px; padding: 24px;}
 """
 
 
