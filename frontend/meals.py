@@ -128,12 +128,14 @@ def show_meals(profile, target, t):
 
     everything = []
     plan = build_plan(target, allergies, st.session_state.get("variant", 0))
-    for name, items in apply_swaps(plan, swaps, allergies):
+    cards = st.columns(2)
+    for number, (name, items) in enumerate(apply_swaps(plan, swaps, allergies)):
         everything += items
-        st.markdown(f"**{name[i]}** ({totals(items)[0]} kcal)")
-        for food, grams in items:
-            st.write(f"- {FOODS[food][i]}: {grams} {'جم' if ar else 'g'}")
-
+        with cards[number % 2].container(border=True):
+            st.markdown(f"**{name[i]}**")
+            st.caption(f"{totals(items)[0]} kcal")
+            for food, grams in items:
+                st.write(f"- {FOODS[food][i]}: {grams} {'جم' if ar else 'g'}")
     kcal, protein, carbs, fat = totals(everything)
     st.info(f"{t['calories']}: {kcal} | {t['protein']}: {protein} | "
             f"{t['carbs']}: {carbs} | {t['fat_g']}: {fat}")

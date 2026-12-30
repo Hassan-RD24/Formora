@@ -35,8 +35,10 @@ def show_nutrition(client, t):
     r = calculate(p["sex"], age, float(p["height_cm"]), float(weight),
                   p["activity"], p["goal"])
 
-    for key, value in r.items():
-        st.metric(t[key], value)
+    for column, key in zip(st.columns(4), ["calories", "protein", "carbs", "fat_g"]):
+        column.metric(t[key], r[key])
+    for column, key in zip(st.columns(2), ["bmr", "tdee"]):
+        column.metric(t[key], r[key])
     st.caption(t["estimate"])
     if p.get("health_notes"):
         st.warning(t["doctor"])
