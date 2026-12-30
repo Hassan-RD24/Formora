@@ -184,7 +184,14 @@ def show_coach(client, t):
         st.chat_message(message["role"]).write(message["content"])
 
     confirm_swap(client, st.session_state.user_id, lang)
-    question = st.chat_input(say("اسأل المدرب", "Ask your coach"))
+    quick = None
+    examples = [say("كام بروتين النهارده؟", "How much protein today?"),
+                say("بديل للفراخ؟", "Swap for chicken?"),
+                say("أتعشى إيه؟", "What's for dinner?")]
+    for column, example in zip(st.columns(3), examples):
+        if column.button(example, width="stretch"):
+            quick = example
+    question = st.chat_input(say("اسأل المدرب", "Ask your coach")) or quick
     if not question:
         return
     st.chat_message("user").write(question)
