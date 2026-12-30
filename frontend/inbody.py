@@ -24,13 +24,13 @@ def show_inbody(client, t):
                 print(e)
                 st.error(t["read_error"])
 
-    measured = st.date_input(t["measured"], max_value=date.today(), key="ib_date")
-    weight = st.number_input(t["weight"], 30.0, 300.0, value=None, key="ib_weight")
-    muscle = st.number_input(t["muscle"], 10.0, 80.0, value=None, key="ib_muscle")
-    fat = st.number_input(t["fat"], 3.0, 70.0, value=None, key="ib_fat")
-    visceral = st.number_input(t["visceral"], 1, 30, value=None, key="ib_visceral")
-    bmr = st.number_input(t["bmr"], 500, 5000, value=None, key="ib_bmr")
-
+    a, b = st.columns(2)
+    measured = a.date_input(t["measured"], max_value=date.today(), key="ib_date")
+    weight = b.number_input(t["weight"], 30.0, 300.0, value=None, key="ib_weight")
+    muscle = a.number_input(t["muscle"], 10.0, 80.0, value=None, key="ib_muscle")
+    fat = b.number_input(t["fat"], 3.0, 70.0, value=None, key="ib_fat")
+    visceral = a.number_input(t["visceral"], 1, 30, value=None, key="ib_visceral")
+    bmr = b.number_input(t["bmr"], 500, 5000, value=None, key="ib_bmr")
     if st.button(t["save"], key="ib_save"):
         if weight is None:
             st.warning(t["required"])
