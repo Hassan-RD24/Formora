@@ -4,14 +4,14 @@ import streamlit as st
 # أرقام تقريبية ولازم تتراجع على USDA FoodData Central
 FOODS = {
     "chicken": ("صدور فراخ مطبوخة", "Cooked chicken breast", 165, 31, 0, 3.6, 300, "فراخ دجاج chicken"),
-    "tuna": ("تونة مصفاة من المية", "Tuna in water", 116, 26, 0, 1, 250, "تونة تونا سمك tuna fish"),
+    "tuna": ("تونة مصفاة من المية", "Tuna in water", 116, 25.5, 0, 0.8, 250, "تونة تونا سمك tuna fish"),
     "egg": ("بيض مسلوق", "Boiled eggs", 155, 13, 1.1, 11, 200, "بيض egg"),
     "cheese": ("جبنة قريش", "Cottage cheese", 105, 18, 4, 2, 300, "لبن ألبان البان جبن لاكتوز milk dairy cheese lactose"),    "yogurt": ("زبادي", "Plain yogurt", 61, 3.5, 4.7, 3.3, 400, "لبن ألبان البان زبادي لاكتوز milk dairy yogurt lactose"),
     "fava": ("فول مسلوق", "Boiled fava beans", 110, 7.6, 19.7, 0.4, 250, "فول بقول fava bean legume"),
     "rice": ("رز مطبوخ", "Cooked rice", 130, 2.7, 28, 0.3, 450, "رز أرز rice"),
     "bread": ("عيش بلدي", "Baladi bread", 250, 9, 50, 1.5, 200, "قمح جلوتين عيش خبز wheat gluten bread"),
     "potato": ("بطاطا مطبوخة", "Cooked sweet potato", 90, 2, 21, 0.1, 500, "بطاطا potato"),
-    "oats": ("شوفان", "Oats", 389, 17, 66, 7, 100, "شوفان جلوتين oat gluten"),
+    "oats": ("شوفان", "Oats", 379, 13.2, 67.7, 6.5, 100, "شوفان جلوتين oat gluten"),
     "banana": ("موز", "Banana", 89, 1.1, 23, 0.3, 240, "موز banana"),
     "oil": ("زيت زيتون", "Olive oil", 884, 0, 0, 100, 30, "زيتون olive"),
     "tahini": ("طحينة", "Tahini", 595, 17, 21, 54, 40, "سمسم طحينة sesame tahini"),

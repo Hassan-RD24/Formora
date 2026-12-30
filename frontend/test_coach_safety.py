@@ -13,7 +13,7 @@ def test_pain_and_emergency():
 
 def test_swap():
     answer = swap_reply("ممكن بديل للفراخ في الغدا ؟", PLAN, "", "ar")
-    assert "تونة مصفاة من المية: 240 جم" in answer
+    assert "تونة مصفاة من المية: 245 جم" in answer
     assert "تونة" not in swap_reply("بديل الفراخ", PLAN, "سمك", "ar")
     assert swap_reply("بدل الرز بإيه؟", PLAN, "", "ar")
     assert swap_reply("كام بروتين في الفراخ؟", PLAN, "", "ar") is None
