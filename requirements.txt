@@ -47,3 +47,13 @@ rapidocr-onnxruntime
 pypdfium2
 pypdfium2
 plotly
+streamlit
+fastapi
+uvicorn
+httpx<0.29
+supabase
+python-dotenv
+rapidocr-onnxruntime
+pypdfium2
+plotly
+numpy
