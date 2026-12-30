@@ -6,6 +6,7 @@ import streamlit as st
 
 from meals import (FOODS, GROUPS, apply_swaps, build_plan, load_swaps,
                    save_swap, swap_grams)
+from llm import ask
 from nutrition import calculate
 
 MODEL = "qwen3.5:4b"
@@ -174,8 +175,8 @@ def show_coach(client, t):
     swaps = load_swaps(client)
     context = build_context(profile, weight, variant, swaps=swaps)
 
-    st.caption(say("المدرب ممكن يغلط، ومش بديل عن دكتور. بيشتغل على جهازك.",
-                   "The coach can be wrong and is not a doctor. It runs on your computer."))
+    st.caption(say("المدرب ممكن يغلط، ومش بديل عن دكتور. الأسئلة المفتوحة بتتبعت لخدمة Groq، فما تكتبش بيانات شخصية.",
+                   "The coach can be wrong and is not a doctor. Open questions are sent to Groq, so don't type personal details."))
     if not context:
         st.warning(t["complete"])
         return
@@ -213,14 +214,11 @@ def show_coach(client, t):
         messages += chat[-6:] + [{"role": "user", "content": question}]
         try:
             with st.spinner(say("بيفكر...", "Thinking...")):
-                res = httpx.post(URL, json={"model": MODEL, "messages": messages,
-                                            "stream": False, "think": False}, timeout=300)
-                res.raise_for_status()
-            answer = res.json()["message"]["content"]
+                answer = ask(messages, is_private=lambda text: safety_reply(text, "en") is not None)
         except Exception as e:
             print(e)
-            st.error(say("المدرب مش متاح. اتأكد إن Ollama شغال والموديل متحمل.",
-                         "Coach unavailable. Check that Ollama is running and the model is downloaded."))
+            st.error(say("المدرب مش متاح. جرّب تاني بعد شوية.",
+                         "Coach unavailable. Try again in a moment."))
             return
     st.chat_message("assistant").write(answer)
     chat += [{"role": "user", "content": question}, {"role": "assistant", "content": answer}]
