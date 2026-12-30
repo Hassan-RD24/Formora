@@ -12,6 +12,7 @@ from workout import show_workout
 from progress import show_progress
 from coach import show_coach
 from styles import apply_style
+from account import show_delete_account
 st.set_page_config(page_title="Formora", page_icon="💪", layout="wide")
 
 load_dotenv()
@@ -97,3 +98,4 @@ else:
             if k != "lang":
                 del st.session_state[k]
         st.rerun()
+    show_delete_account(client)
